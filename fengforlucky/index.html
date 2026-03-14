@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>心诚则灵 - 圣杯占卜</title>
+    <style>
+        :root {
+            --bg-color: #f4f1de; /* 绢帛底色 */ [cite: 117]
+            --ink-color: #2b2d42; /* 墨色 */ [cite: 118]
+            --accent-red: #8b0000; /* 漆红 */ [cite: 119]
+            --gold: #d4af37; [cite: 120]
+            --glass-bg: rgba(255, 255, 255, 0.25); [cite: 120]
+            --glass-border: rgba(255, 255, 255, 0.3); [cite: 120]
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.08); [cite: 120]
+        }
+
+        * {
+            margin: 0; padding: 0; [cite: 122]
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%; height: 100%; [cite: 123]
+            overflow: hidden;
+            background-color: var(--bg-color); [cite: 123]
+            font-family: "Source Han Serif SC", "Songti SC", "SimSun", serif; [cite: 123]
+            color: var(--ink-color); [cite: 123]
+        }
+
+        /* 绢帛质感滤镜 */
+        body::before {
+            content: ""; position: fixed; [cite: 125]
+            top: 0; left: 0; width: 100%; height: 100%; [cite: 125]
+            pointer-events: none; z-index: 1000; opacity: 0.15; [cite: 125]
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); [cite: 126]
+        }
+
+        #app {
+            position: relative; width: 100%; height: 100%; [cite: 128]
+            display: flex; flex-direction: column; align-items: center; justify-content: center; [cite: 128]
+        }
+
+        #prologue {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; [cite: 130]
+            background-color: var(--bg-color); [cite: 130]
+            display: flex; align-items: center; justify-content: center; [cite: 130]
+            z-index: 100; transition: opacity 1.5s ease; cursor: pointer; [cite: 131]
+        }
+
+        .vertical-text {
+            writing-mode: vertical-rl; font-size: 2rem; [cite: 132]
+            letter-spacing: 0.8rem; opacity: 0.8; [cite: 132]
+            animation: breathe 3s infinite ease-in-out; [cite: 132]
+        }
+
+        @keyframes breathe {
+            0%, 100% { opacity: 0.4; transform: translateY(0); } [cite: 134]
+            50% { opacity: 0.8; transform: translateY(-10px); } [cite: 135]
+        }
+
+        #main-scene {
+            position: relative; width: 100%; height: 100%; [cite: 136]
+            display: none; opacity: 0; transition: opacity 2s ease; [cite: 137]
+            background: radial-gradient(circle at 50% 30%, rgba(240, 230, 140, 0.2) 0%, transparent 70%), linear-gradient(to bottom, transparent, rgba(139, 0, 0, 0.05)); [cite: 138]
+        }
+
+        .mazu-bg {
+            position: absolute; top: 10%; left: 50%; [cite: 139]
+            transform: translateX(-50%); width: 80%; max-width: 400px; [cite: 139]
+            opacity: 0.1; pointer-events: none; z-index: 0; [cite: 140]
+        }
+
+        #canvas-container {
+            position: relative; width: 100%; flex-grow: 1; [cite: 141]
+            display: flex; align-items: center; justify-content: center; z-index: 1; [cite: 142]
+        }
+
+        canvas { max-width: 100%; max-height: 100%; } [cite: 143]
+
+        .ui-overlay {
+            position: absolute; bottom: 8%; width: 100%; [cite: 144]
+            text-align: center; z-index: 10; padding: 0 24px; [cite: 144]
+            display: flex; flex-direction: column; align-items: center; [cite: 145]
+        }
+
+        #result-text {
+            font-size: 2rem; color: var(--accent-red); [cite: 146]
+            margin-bottom: 20px; height: 2.5rem; font-weight: bold; [cite: 147]
+            text-shadow: 0 2px 4px rgba(0,0,0,0.05); [cite: 147]
+        }
+
+        #almanac-box {
+            background: var(--glass-bg); backdrop-filter: blur(16px); [cite: 148]
+            -webkit-backdrop-filter: blur(16px); border: 1px solid var(--glass-border); [cite: 148]
+            padding: 24px; border-radius: 20px; display: inline-block; [cite: 148]
+            width: 100%; max-width: 340px; opacity: 0; [cite: 149]
+            transform: translateY(30px); transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); [cite: 149]
+            margin-bottom: 25px; box-shadow: var(--shadow); [cite: 150]
+        }
+
+        #almanac-box.visible { opacity: 1; transform: translateY(0); } [cite: 151]
+
+        #gemini-reading {
+            font-size: 0.95rem; color: #4a4e69; margin-top: 15px; [cite: 152]
+            border-top: 1px dashed rgba(139, 0, 0, 0.15); padding-top: 15px; [cite: 153]
+            text-align: left; display: none; max-height: 220px; [cite: 153]
+            overflow-y: auto; line-height: 1.8; [cite: 153]
+        }
+
+        .hint {
+            position: absolute; top: 25px; font-size: 0.85rem; [cite: 154]
+            opacity: 0.4; letter-spacing: 3px; width: 100%; text-align: center; [cite: 155]
+        }
+
+        .btn-group { display: flex; gap: 16px; width: 100%; justify-content: center; } [cite: 156]
+
+        button {
+            background: var(--glass-bg); backdrop-filter: blur(8px); [cite: 157]
+            -webkit-backdrop-filter: blur(8px); border: 1px solid var(--glass-border); [cite: 157]
+            color: var(--accent-red); padding: 12px 28px; font-size: 1.05rem; [cite: 158]
+            cursor: pointer; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); [cite: 158]
+            font-family: inherit; border-radius: 16px; [cite: 159]
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05); flex: 1; max-width: 160px; [cite: 159]
+        }
+
+        button:hover {
+            transform: translateY(-2px); [cite: 160]
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1); background: rgba(255, 255, 255, 0.35); [cite: 161]
+        }
+
+        button:active { transform: translateY(1px); background: var(--accent-red); color: white; } [cite: 162]
+        button:disabled { opacity: 0.5; cursor: not-allowed; } [cite: 163]
+
+        #ai-btn { border-color: var(--gold); color: #b8860b; display: none; } [cite: 164]
+        #ai-btn.visible { display: inline-block; animation: fadeIn 0.8s forwards; } [cite: 165]
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } } [cite: 166]
+        .loading-dots:after { content: '.'; animation: dots 1s steps(5, end) infinite; } [cite: 167]
+        @keyframes dots { 0%, 20% { content: '.'; } 40% { content: '..'; } 60% { content: '...'; } 80%, 100% { content: ''; } } [cite: 169]
+
+        #gemini-reading::-webkit-scrollbar { width: 4px; } [cite: 170]
+        #gemini-reading::-webkit-scrollbar-thumb { background: rgba(139, 0, 0, 0.2); border-radius: 10px; } [cite: 171]
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="prologue" onclick="enterApp()">
+        <div class="vertical-text">默念心事 · 虔诚禀报</div>
+    </div>
+
+    <div id="main-scene">
+        <div class="hint">心诚则灵 · 念动则发</div>
+        <svg class="mazu-bg" viewBox="0 0 200 200">
+            <path d="M100 20 C60 20 40 60 40 100 C40 150 70 180 100 180 C130 180 160 150 160 100 C160 60 140 20 100 20 Z" fill="none" stroke="currentColor" stroke-width="0.5"/> [cite: 172]
+            <circle cx="100" cy="80" r="30" fill="none" stroke="currentColor" stroke-width="0.5" stroke-dasharray="2 2"/>
+            <path d="M70 110 Q100 130 130 110" fill="none" stroke="currentColor" stroke-width="0.5"/>
+        </svg>
+
+        <div id="canvas-container"><canvas id="cupCanvas"></canvas></div>
+
+        <div class="ui-overlay">
+            <div id="result-text"></div> [cite: 173]
+            <div id="almanac-box">
+                <div id="almanac-content" style="font-size: 1.1rem; line-height: 1.6; font-weight: bold; color: var(--accent-red);"></div> [cite: 174]
+                <div id="gemini-reading"></div>
+            </div>
+            <div class="btn-group">
+                <button id="throw-btn" onclick="throwCups()">开始投掷</button>
+                <button id="ai-btn" onclick="askGemini()">✨ 神明开示</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const ADVICES = ["宜动不宜静，顺其自然，贵人自在东南方。", "心急水不沸，慢工出细活，此时需静候佳音。", "事事有定数，莫要强求，心诚则灵。", "路转溪桥忽见，转机就在不经意间。", "春风得意马蹄疾，所求之事大有可为。", "此时不宜大动干戈，以和为贵。", "三分天注定，七分靠打拼，爱拼才会赢。", "退一步海阔天空，此时回首正是时候。", "月有阴晴圆缺，此事尚有反复，需耐心。", "一念放下，万般自在。所求之事，且随缘。", "柳暗花明又一村，绝处逢生之象。", "心定，则事成。"]; [cite: 183]
+    const FALLBACK_INTERPRETATIONS = { "圣杯": "【吉】神灵感应，所求之事大有转机。此时正如春回大地，万物生发。宜保持善念，勇往直前。正所谓：心诚则灵，金石为开。", "笑杯": "【示】神灵笑而不语。或许是所问之事不够明确，亦或是时机尚未成熟。建议平复心绪，理清头绪后，再行请示。莫要焦躁。", "哭杯": "【诫】神灵不允。目前所求之事恐有波折，或非良时。此时应当反求己，暂缓行动。静观其变，方为上策。" }; [cite: 182]
+    const COLORS = { CUP_FRONT: '#B22222', CUP_BACK: '#8B0000', CUP_HIGHLIGHT: '#FF6347', CUP_SHADOW: 'rgba(0,0,0,0.3)' }; [cite: 184]
+    
+    let state = { isAnimating: false, result: null, lastAdvice: "" }; [cite: 185]
+    const canvas = document.getElementById('cupCanvas');
+    const ctx = canvas.getContext('2d'); [cite: 186]
+    let width, height, cupL, cupR;
+
+    class Cup {
+        constructor(x, y, side) {
+            this.x = x; this.y = y; [cite: 188]
+            this.rotation = side === 'left' ? 0 : Math.PI;
+            this.scale = 1; this.isFlatUp = true; this.depth = 0; [cite: 189]
+        }
+        draw() {
+            ctx.save(); ctx.translate(this.x, this.y); ctx.rotate(this.rotation); ctx.scale(this.scale, this.scale); [cite: 190]
+            ctx.shadowBlur = 15 + this.depth * 2; ctx.shadowColor = COLORS.CUP_SHADOW; ctx.shadowOffsetY = 8 + this.depth; [cite: 190]
+            const w = 120, h = 60; [cite: 191]
+            ctx.beginPath(); ctx.moveTo(-w/2, 0); ctx.bezierCurveTo(-w/2, -h, w/2, -h, w/2, 0); [cite: 192]
+            ctx.bezierCurveTo(w/2, h/4, -w/2, h/4, -w/2, 0); ctx.closePath(); [cite: 192]
+            if (this.isFlatUp) {
+                const grad = ctx.createLinearGradient(-w/2, 0, w/2, 0);
+                grad.addColorStop(0, COLORS.CUP_FRONT); grad.addColorStop(0.5, COLORS.CUP_HIGHLIGHT); grad.addColorStop(1, COLORS.CUP_FRONT); [cite: 193]
+                ctx.fillStyle = grad; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke(); [cite: 193]
+            } else {
+                const grad = ctx.createRadialGradient(0, -h/3, 10, 0, 0, w/2);
+                grad.addColorStop(0, COLORS.CUP_HIGHLIGHT); grad.addColorStop(0.6, COLORS.CUP_FRONT); grad.addColorStop(1, COLORS.CUP_BACK); [cite: 195]
+                ctx.fillStyle = grad; ctx.fill(); ctx.beginPath(); ctx.moveTo(-w/2, 0); ctx.bezierCurveTo(-w/2, h/3, w/2, h/3, w/2, 0); [cite: 195]
+                ctx.strokeStyle = 'rgba(0,0,0,0.4)'; ctx.lineWidth = 2; ctx.stroke(); [cite: 196]
+            }
+            ctx.restore();
+        }
+    }
+
+    function initCanvas() {
+        width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight * 0.5; [cite: 198]
+        cupL = new Cup(width / 2 - 60, height / 2, 'left'); cupR = new Cup(width / 2 + 60, height / 2, 'right'); [cite: 199]
+        render(); [cite: 200]
+    }
+    function render() { ctx.clearRect(0, 0, width, height); cupL.draw(); cupR.draw(); requestAnimationFrame(render); } [cite: 201]
+
+    function enterApp() {
+        document.getElementById('prologue').style.opacity = '0'; [cite: 202]
+        setTimeout(() => {
+            document.getElementById('prologue').style.display = 'none'; document.getElementById('main-scene').style.display = 'block';
+            setTimeout(() => document.getElementById('main-scene').style.opacity = '1', 50); initCanvas();
+        }, 1500); [cite: 203]
+    }
+
+    function throwCups() {
+        if (state.isAnimating) return;
+        state.isAnimating = true; [cite: 204]
+        const resultText = document.getElementById('result-text');
+        const almanacBox = document.getElementById('almanac-box');
+        const aiBtn = document.getElementById('ai-btn');
+        const readingDiv = document.getElementById('gemini-reading');
+        resultText.innerText = "虔诚求问..."; almanacBox.classList.remove('visible'); [cite: 204]
+        aiBtn.classList.remove('visible'); readingDiv.style.display = 'none'; [cite: 205]
+
+        const duration = 1800; const startTime = Date.now();
+        const randL = Math.random() > 0.5; const randR = Math.random() > 0.5; [cite: 206]
+
+        function animate() {
+            const now = Date.now(); const p = (now - startTime) / duration; [cite: 207]
+            if (p < 1) {
+                const jump = Math.sin(p * Math.PI);
+                cupL.y = height / 2 - jump * 180; cupR.y = height / 2 - jump * 150; [cite: 208]
+                cupL.x = (width/2 - 60) - jump * 50; cupR.x = (width/2 + 60) + jump * 60; [cite: 209]
+                cupL.rotation += 0.3; cupR.rotation -= 0.25; cupL.depth = jump * 15; cupR.depth = jump * 15; [cite: 210]
+                cupL.scale = 1 + jump * 0.3; cupR.scale = 1 + jump * 0.3; requestAnimationFrame(animate); [cite: 211]
+            } else {
+                cupL.y = height / 2 + (Math.random()*60-30); cupR.y = height / 2 + (Math.random()*60-30); [cite: 213]
+                cupL.x = width/2 - 80 + (Math.random()*20); cupR.x = width/2 + 80 - (Math.random()*20); [cite: 214]
+                cupL.rotation = Math.random() * Math.PI * 2; cupR.rotation = Math.random() * Math.PI * 2; [cite: 215]
+                cupL.isFlatUp = randL; cupR.isFlatUp = randR; cupL.scale = 1; cupR.scale = 1; [cite: 215]
+                cupL.depth = 0; cupR.depth = 0; finishThrow(randL, randR); [cite: 216]
+            }
+        }
+        animate(); [cite: 217]
+    }
+
+    function finishThrow(l, r) {
+        state.isAnimating = false; let res = ""; [cite: 218]
+        if (l !== r) { res = "圣杯"; state.result = "圣杯"; } [cite: 219]
+        else if (l === true) { res = "笑杯"; state.result = "笑杯"; } [cite: 220]
+        else { res = "哭杯"; state.result = "哭杯"; } [cite: 221]
+        document.getElementById('result-text').innerText = res; [cite: 222]
+        state.lastAdvice = ADVICES[Math.floor(Math.random() * ADVICES.length)]; [cite: 222]
+        document.getElementById('almanac-content').innerText = state.lastAdvice;
+        document.getElementById('almanac-box').classList.add('visible');
+        setTimeout(() => document.getElementById('ai-btn').classList.add('visible'), 500); [cite: 223]
+    }
+
+    async function askGemini() {
+        const aiBtn = document.getElementById('ai-btn');
+        const readingDiv = document.getElementById('gemini-reading');
+        aiBtn.disabled = true; readingDiv.style.display = 'block'; [cite: 224]
+        readingDiv.innerHTML = '<div style="text-align:center; padding: 10px;"><span class="loading-dots">正在恭请神明开示</span></div>'; [cite: 224]
+
+        try {
+            const response = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ result: state.result, advice: state.lastAdvice })
+            });
+            if (!response.ok) throw new Error('API_ERROR');
+            const data = await response.json(); [cite: 179]
+            readingDiv.innerHTML = `<div style="color:var(--gold); font-weight:bold; margin-bottom:8px;">✨ 神明指路：</div><div>${data.text}</div>`; [cite: 226]
+        } catch (e) {
+            const fallbackResult = FALLBACK_INTERPRETATIONS[state.result] || "心存善念，自有天佑。"; [cite: 227]
+            readingDiv.innerHTML = `<div style="color:var(--gold); font-weight:bold; margin-bottom:8px;">✨ 神明指路 (传经)：</div><div>${fallbackResult}</div><div style="font-size:0.8rem; margin-top:10px; opacity:0.6;">(注：连接受阻，以上为经典解读)</div>`; [cite: 227]
+        } finally { aiBtn.disabled = false; readingDiv.scrollTop = 0; } [cite: 229]
+    }
+
+    window.addEventListener('resize', () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight * 0.5; });
+</script>
+</body>
+</html>
